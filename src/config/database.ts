@@ -18,6 +18,8 @@ export default sequelize;
 export const connectDatabase = async (): Promise<void> => {
     try {
         await sequelize.authenticate();
+        await sequelize.sync();
+        console.log("Database tables synchronized.");
         console.log("Database connection established successfully.");
     } catch (error) {
         console.error("Unable to connect to the Database:", error);
