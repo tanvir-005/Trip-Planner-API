@@ -4,6 +4,7 @@ import {connectDatabase} from "./config/database"
 import {env} from "./config/environment"
 import "./modules/trips/trip.model";
 import "./modules/destinations/destination.model";
+import "./modules/itinerary/itinerary.model";
 
 const PORT = env.PORT;
 
