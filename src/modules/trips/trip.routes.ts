@@ -5,12 +5,14 @@ import validate from "../../middleware/validate.middleware";
 import { createTripSchema, updateTripSchema } from "./trip.validation";
 import destinationRoutes from "../destinations/destination.routes";
 import itineraryRoutes from "../itinerary/itinerary.routes";
+import expenseRoutes from "../expenses/expense.routes";
 
 const router = Router();
 
 router.use(authenticate);
 router.use("/:tripId/itinerary", itineraryRoutes);
 router.use("/:tripId/destinations", destinationRoutes);
+router.use("/:tripId/expenses", expenseRoutes);
 
 router.post("/", validate(createTripSchema), tripController.create);
 router.get("/", tripController.getAll);
