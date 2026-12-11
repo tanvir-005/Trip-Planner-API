@@ -2,6 +2,7 @@ import "dotenv/config";
 import app from "./app";
 import {connectDatabase} from "./config/database"
 import {env} from "./config/environment"
+import "./modules/trips/trip.model";
 
 const PORT = env.PORT;
 
