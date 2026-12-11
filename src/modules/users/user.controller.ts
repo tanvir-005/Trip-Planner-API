@@ -19,18 +19,19 @@ class UserController {
     }
   }
 
-  async getUserById(
+  async getCurrentUser(
     req: Request,
     res: Response,
     next: NextFunction
   ): Promise<void> {
     try {
-        const user = await userService.getUserById(Number(req.params.id));
-        const { password, ...userData } = user.toJSON();
+      const user = await userService.getUserById(req.userId!);
 
-        res.status(200).json({
+      const { password, ...userData } = user.toJSON();
+
+      res.status(200).json({
         data: userData,
-        });
+      });
     } catch (error) {
       next(error);
     }
