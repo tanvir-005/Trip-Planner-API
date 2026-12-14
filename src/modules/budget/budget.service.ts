@@ -40,11 +40,16 @@ class BudgetService {
       throw new AppError("Invalid budget strategy", 400);
     }
 
-    const effectiveBudget = strategy.calculate({
-      budget: Number(trip.budget),
-      people,
-      days,
-    });
+    
+    const totalBudget = Number(trip.budget);
+
+    const budgetAllocation = Number(
+      strategy.calculate({
+        budget: totalBudget,
+        people,
+        days,
+      }).toFixed(2)
+    );
 
     const itineraries = await itineraryRepository.findAllByTrip(tripId);
     const expenses = await expenseRepository.findAllByTrip(tripId);
@@ -59,16 +64,17 @@ class BudgetService {
       0
     );
 
-    const remainingBudget = effectiveBudget - totalActualExpense;
+    const remainingBudget = totalBudget - totalActualExpense;
 
     const budgetUtilization =
-      effectiveBudget > 0
-        ? (totalActualExpense / effectiveBudget) * 100
+      totalBudget > 0
+        ? (totalActualExpense / totalBudget) * 100
         : 0;
 
     return {
       strategy: strategyType,
-      effectiveBudget,
+      totalBudget,
+      budgetAllocation,
       totalEstimatedExpense,
       totalActualExpense,
       remainingBudget,
