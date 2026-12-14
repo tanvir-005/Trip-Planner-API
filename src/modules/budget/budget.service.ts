@@ -1,5 +1,5 @@
 import AppError from "../../utils/app-error.js";
-import tripService from "../trips/trip.service.js";
+import tripService from "../trips/trip.container.js";
 import itineraryRepository from "../itinerary/itinerary.repository.js";
 import expenseRepository from "../expenses/expense.repository.js";
 

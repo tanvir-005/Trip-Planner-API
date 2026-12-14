@@ -1,5 +1,5 @@
 import AppError from "../../utils/app-error.js";
-import tripService from "../trips/trip.service.js";
+import tripService from "../trips/trip.container.js";
 import weatherProvider from "../../patterns/adapters/open-meteo-weather.adapter.js";
 
 class WeatherService {

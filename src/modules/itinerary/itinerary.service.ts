@@ -1,5 +1,5 @@
 import itineraryRepository from "./itinerary.repository";
-import tripService from "../trips/trip.service";
+import tripService from "../trips/trip.container";
 import AppError from "../../utils/app-error";
 
 class ItineraryService {

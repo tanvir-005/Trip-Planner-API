@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
   findAllExpenses: vi.fn(),
 }));
 
-vi.mock("../../../src/modules/trips/trip.service.js", () => ({
+vi.mock("../../../src/modules/trips/trip.container.js", () => ({
   default: { getTrip: mocks.getTrip },
 }));
 

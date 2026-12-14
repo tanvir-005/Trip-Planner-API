@@ -1,5 +1,5 @@
 import expenseRepository from "./expense.repository";
-import tripService from "../trips/trip.service";
+import tripService from "../trips/trip.container";
 import ExpenseFactory from "../../patterns/factories/expense.factory";
 import AppError from "../../utils/app-error";
 import type { ExpenseType } from "./expense.model";

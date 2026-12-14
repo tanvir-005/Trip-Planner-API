@@ -1,39 +1,79 @@
 import Trip from "./trip.model";
+import {
+  CreateTripData,
+  TripEntity,
+  TripRepository,
+  UpdateTripData,
+} from "./trip.repository.interface";
 
-class TripRepository {
-  async create(data: {
-    title: string;
-    startDate: string;
-    endDate: string;
-    budget: number;
-    userId: number;
-  }): Promise<Trip> {
-    return Trip.create(data);
+class SequelizeTripRepository implements TripRepository {
+  private toEntity(trip: Trip): TripEntity {
+    const row = trip.get({ plain: true }) as {
+      id: number;
+      title: string;
+      startDate: string;
+      endDate: string;
+      budget: string | number;
+      userId: number;
+      createdAt: Date;
+      updatedAt: Date;
+    };
+
+    return {
+      ...row,
+      budget: Number(row.budget),
+    };
   }
 
-  async findAllByUser(userId: number): Promise<Trip[]> {
-    return Trip.findAll({ where: { userId } });
+  async create(data: CreateTripData): Promise<TripEntity> {
+    const trip = await Trip.create({
+      ...data,
+      budget: String(data.budget),
+    });
+    return this.toEntity(trip);
   }
 
-  async findById(id: number, userId: number): Promise<Trip | null> {
-    return Trip.findOne({ where: { id, userId } });
+  async findAllByUser(userId: number): Promise<TripEntity[]> {
+    const trips = await Trip.findAll({ where: { userId } });
+    return trips.map((trip) => this.toEntity(trip));
+  }
+
+  async findById(
+    id: number,
+    userId: number
+  ): Promise<TripEntity | null> {
+    const trip = await Trip.findOne({ where: { id, userId } });
+
+    return trip ? this.toEntity(trip) : null;
   }
 
   async update(
-    trip: Trip,
-    data: {
-      title?: string;
-      startDate?: string;
-      endDate?: string;
-      budget?: number;
+    id: number,
+    userId: number,
+    data: UpdateTripData
+  ): Promise<TripEntity | null> {
+    const trip = await Trip.findOne({ where: { id, userId } });
+
+    if (!trip) {
+      return null;
     }
-  ): Promise<Trip> {
-    return trip.update(data);
+
+    const { budget, ...otherFields } = data;
+
+    await trip.update({
+      ...otherFields,
+      ...(budget !== undefined ? { budget: String(budget) } : {}),
+    });
+    return this.toEntity(trip);
   }
 
-  async delete(trip: Trip): Promise<void> {
-    await trip.destroy();
+  async delete(id: number, userId: number): Promise<boolean> {
+    const deletedCount = await Trip.destroy({
+      where: { id, userId },
+    });
+
+    return deletedCount > 0;
   }
 }
 
-export default new TripRepository();
+export default new SequelizeTripRepository();

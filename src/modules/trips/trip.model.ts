@@ -1,18 +1,39 @@
-import { DataTypes, Model } from "sequelize";
+import {
+  CreationOptional,
+  DataTypes,
+  ForeignKey,
+  InferAttributes,
+  InferCreationAttributes,
+  Model,
+} from "sequelize";
 import sequelize from "../../config/database";
 import User from "../users/user.model";
 
-class Trip extends Model {
-  declare id: number;
+class Trip extends Model<
+  InferAttributes<Trip>,
+  InferCreationAttributes<Trip>
+> {
+  declare id: CreationOptional<number>;
   declare title: string;
   declare startDate: string;
   declare endDate: string;
   declare budget: string;
-  declare userId: number;
+  declare userId: ForeignKey<User["id"]>;
+
+  declare createdAt: CreationOptional<Date>;
+  declare updatedAt: CreationOptional<Date>;
 }
 
 Trip.init(
   {
+    createdAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+    },
+    updatedAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+    },
     id: {
       type: DataTypes.INTEGER,
       autoIncrement: true,

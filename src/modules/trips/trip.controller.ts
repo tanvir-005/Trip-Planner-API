@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from "express";
-import tripService from "./trip.service";
+import tripService from "./trip.container";
 
 class TripController {
   async create(req: Request, res: Response, next: NextFunction) {

@@ -1,38 +1,46 @@
-import tripRepository from "./trip.repository";
 import AppError from "../../utils/app-error";
-import tripEventPublisher from "../../patterns/observers/trip-event.publisher.js";
+import type {
+  TripRepository,
+  CreateTripData,
+  UpdateTripData,
+} from "./trip.repository.interface";
+import type { TripEventPublisher } from "../../patterns/observers/trip-event.publisher.js";
 
-class TripService {
+export class TripService {
+  constructor(
+    private readonly tripRepository: TripRepository,
+    private readonly tripEventPublisher: TripEventPublisher
+  ) {}
+
   async createTrip(
-    data: {
-      title: string;
-      startDate: string;
-      endDate: string;
-      budget: number;
-    },
+    data: Omit<CreateTripData, "userId">,
     userId: number
   ) {
     if (data.endDate < data.startDate) {
       throw new AppError("End date cannot precede start date", 400);
     }
 
-    const trip = await tripRepository.create({ ...data, userId });
+    const trip = await this.tripRepository.create({ ...data, userId });
 
-    await tripEventPublisher.notify({
-      tripId: trip.id,
-      userId: trip.userId,
-      title: trip.title,
-    });
+    try {
+      await this.tripEventPublisher.notify({
+        tripId: trip.id,
+        userId: trip.userId,
+        title: trip.title,
+      });
+    } catch (error) {
+      console.error("Failed to publish trip-created event:", error);
+    }
 
     return trip;
   }
 
   async getTrips(userId: number) {
-    return tripRepository.findAllByUser(userId);
+    return this.tripRepository.findAllByUser(userId);
   }
 
   async getTrip(id: number, userId: number) {
-    const trip = await tripRepository.findById(id, userId);
+    const trip = await this.tripRepository.findById(id, userId);
 
     if (!trip) {
       throw new AppError("Trip not found", 404);
@@ -41,16 +49,7 @@ class TripService {
     return trip;
   }
 
-  async updateTrip(
-    id: number,
-    userId: number,
-    data: {
-      title?: string;
-      startDate?: string;
-      endDate?: string;
-      budget?: number;
-    }
-  ) {
+  async updateTrip(id: number, userId: number, data: UpdateTripData) {
     const trip = await this.getTrip(id, userId);
 
     const startDate = data.startDate ?? trip.startDate;
@@ -60,13 +59,20 @@ class TripService {
       throw new AppError("End date cannot precede start date", 400);
     }
 
-    return tripRepository.update(trip, data);
+    const updatedTrip = await this.tripRepository.update(id, userId, data);
+
+    if (!updatedTrip) {
+      throw new AppError("Trip not found", 404);
+    }
+
+    return updatedTrip;
   }
 
   async deleteTrip(id: number, userId: number) {
-    const trip = await this.getTrip(id, userId);
-    await tripRepository.delete(trip);
+    const deleted = await this.tripRepository.delete(id, userId);
+
+    if (!deleted) {
+      throw new AppError("Trip not found", 404);
+    }
   }
 }
-
-export default new TripService();
