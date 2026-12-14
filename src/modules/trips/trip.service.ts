@@ -1,5 +1,6 @@
 import tripRepository from "./trip.repository";
 import AppError from "../../utils/app-error";
+import tripEventPublisher from "../../patterns/observers/trip-event.publisher.js";
 
 class TripService {
   async createTrip(
@@ -15,7 +16,15 @@ class TripService {
       throw new AppError("End date cannot precede start date", 400);
     }
 
-    return tripRepository.create({ ...data, userId });
+    const trip = await tripRepository.create({ ...data, userId });
+
+    await tripEventPublisher.notify({
+      tripId: trip.id,
+      userId: trip.userId,
+      title: trip.title,
+    });
+
+    return trip;
   }
 
   async getTrips(userId: number) {
