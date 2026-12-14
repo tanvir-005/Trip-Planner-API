@@ -1,8 +1,19 @@
 import itineraryRepository from "./itinerary.repository";
+
+import {
+  ItineraryRepository,
+  CreateItineraryData,
+  UpdateItineraryData,
+} from "./itinerary.repository.interface";
+
 import tripService from "../trips/trip.container";
 import AppError from "../../utils/app-error";
 
-class ItineraryService {
+export class ItineraryService {
+  constructor(
+    private readonly repository: ItineraryRepository
+  ) {}
+
   private validateActivityDate(
     date: string,
     startDate: string,
@@ -19,10 +30,7 @@ class ItineraryService {
   async createItinerary(
     tripId: number,
     userId: number,
-    data: {
-      title: string;
-      description?: string;
-      date: string;
+    data: Omit<CreateItineraryData, "tripId" | "estimatedCost"> & {
       estimatedCost?: number;
     }
   ) {
@@ -34,7 +42,7 @@ class ItineraryService {
       trip.endDate
     );
 
-    return itineraryRepository.create({
+    return this.repository.create({
       ...data,
       estimatedCost: data.estimatedCost ?? 0,
       tripId,
@@ -44,7 +52,7 @@ class ItineraryService {
   async getItineraries(tripId: number, userId: number) {
     await tripService.getTrip(tripId, userId);
 
-    return itineraryRepository.findAllByTrip(tripId);
+    return this.repository.findAllByTrip(tripId);
   }
 
   async getItinerary(
@@ -54,7 +62,7 @@ class ItineraryService {
   ) {
     await tripService.getTrip(tripId, userId);
 
-    const itinerary = await itineraryRepository.findById(
+    const itinerary = await this.repository.findById(
       itineraryId,
       tripId
     );
@@ -70,14 +78,9 @@ class ItineraryService {
     tripId: number,
     itineraryId: number,
     userId: number,
-    data: {
-      title?: string;
-      description?: string;
-      date?: string;
-      estimatedCost?: number;
-    }
+    data: UpdateItineraryData
   ) {
-    const [trip, itinerary] = await Promise.all([
+    const [trip] = await Promise.all([
       tripService.getTrip(tripId, userId),
       this.getItinerary(tripId, itineraryId, userId),
     ]);
@@ -90,7 +93,17 @@ class ItineraryService {
       );
     }
 
-    return itineraryRepository.update(itinerary, data);
+    const updatedItinerary = await this.repository.update(
+      itineraryId,
+      tripId,
+      data
+    );
+
+    if (!updatedItinerary) {
+      throw new AppError("Itinerary activity not found", 404);
+    }
+
+    return updatedItinerary;
   }
 
   async deleteItinerary(
@@ -98,14 +111,17 @@ class ItineraryService {
     itineraryId: number,
     userId: number
   ) {
-    const itinerary = await this.getItinerary(
-      tripId,
+    await this.getItinerary(tripId, itineraryId, userId);
+
+    const deleted = await this.repository.delete(
       itineraryId,
-      userId
+      tripId
     );
 
-    await itineraryRepository.delete(itinerary);
+    if (!deleted) {
+      throw new AppError("Itinerary activity not found", 404);
+    }
   }
 }
 
-export default new ItineraryService();
+export default new ItineraryService(itineraryRepository);

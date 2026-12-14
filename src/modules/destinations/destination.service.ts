@@ -1,20 +1,25 @@
 import destinationRepository from "./destination.repository";
+import {
+  DestinationRepository,
+  CreateDestinationData,
+  UpdateDestinationData,
+} from "./destination.repository.interface";
 import tripService from "../trips/trip.container";
 import AppError from "../../utils/app-error";
 
-class DestinationService {
+export class DestinationService {
+  constructor(
+    private readonly repository: DestinationRepository
+  ) {}
+
   async createDestination(
     tripId: number,
     userId: number,
-    data: {
-      name: string;
-      location: string;
-      description?: string;
-    }
+    data: Omit<CreateDestinationData, "tripId">
   ) {
     await tripService.getTrip(tripId, userId);
 
-    return destinationRepository.create({
+    return this.repository.create({
       ...data,
       tripId,
     });
@@ -23,7 +28,7 @@ class DestinationService {
   async getDestinations(tripId: number, userId: number) {
     await tripService.getTrip(tripId, userId);
 
-    return destinationRepository.findAllByTrip(tripId);
+    return this.repository.findAllByTrip(tripId);
   }
 
   async getDestination(
@@ -33,7 +38,7 @@ class DestinationService {
   ) {
     await tripService.getTrip(tripId, userId);
 
-    const destination = await destinationRepository.findById(
+    const destination = await this.repository.findById(
       destinationId,
       tripId
     );
@@ -49,19 +54,21 @@ class DestinationService {
     tripId: number,
     destinationId: number,
     userId: number,
-    data: {
-      name?: string;
-      location?: string;
-      description?: string;
-    }
+    data: UpdateDestinationData
   ) {
-    const destination = await this.getDestination(
-      tripId,
+    await this.getDestination(tripId, destinationId, userId);
+
+    const updatedDestination = await this.repository.update(
       destinationId,
-      userId
+      tripId,
+      data
     );
 
-    return destinationRepository.update(destination, data);
+    if (!updatedDestination) {
+      throw new AppError("Destination not found", 404);
+    }
+
+    return updatedDestination;
   }
 
   async deleteDestination(
@@ -69,14 +76,17 @@ class DestinationService {
     destinationId: number,
     userId: number
   ) {
-    const destination = await this.getDestination(
-      tripId,
+    await this.getDestination(tripId, destinationId, userId);
+
+    const deleted = await this.repository.delete(
       destinationId,
-      userId
+      tripId
     );
 
-    await destinationRepository.delete(destination);
+    if (!deleted) {
+      throw new AppError("Destination not found", 404);
+    }
   }
 }
 
-export default new DestinationService();
+export default new DestinationService(destinationRepository);

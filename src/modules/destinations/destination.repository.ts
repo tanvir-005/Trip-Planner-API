@@ -1,43 +1,64 @@
 import Destination from "./destination.model";
+import {
+  DestinationEntity,
+  DestinationRepository as DestinationRepositoryInterface,
+  CreateDestinationData,
+  UpdateDestinationData,
+} from "./destination.repository.interface";
 
-class DestinationRepository {
-  async create(data: {
-    name: string;
-    location: string;
-    description?: string;
-    tripId: number;
-  }): Promise<Destination> {
-    return Destination.create(data);
+class DestinationRepository implements DestinationRepositoryInterface {
+  private toEntity(destination: Destination): DestinationEntity {
+    return destination.get({ plain: true }) as DestinationEntity;
   }
 
-  async findAllByTrip(tripId: number): Promise<Destination[]> {
-    return Destination.findAll({
+  async create(data: CreateDestinationData): Promise<DestinationEntity> {
+    const destination = await Destination.create(data);
+    return this.toEntity(destination);
+  }
+
+  async findAllByTrip(tripId: number): Promise<DestinationEntity[]> {
+    const destinations = await Destination.findAll({
       where: { tripId },
     });
+
+    return destinations.map((destination) => this.toEntity(destination));
   }
 
   async findById(
     id: number,
     tripId: number
-  ): Promise<Destination | null> {
-    return Destination.findOne({
+  ): Promise<DestinationEntity | null> {
+    const destination = await Destination.findOne({
       where: { id, tripId },
     });
+
+    return destination ? this.toEntity(destination) : null;
   }
 
   async update(
-    destination: Destination,
-    data: {
-      name?: string;
-      location?: string;
-      description?: string;
+    id: number,
+    tripId: number,
+    data: UpdateDestinationData
+  ): Promise<DestinationEntity | null> {
+    const destination = await Destination.findOne({
+      where: { id, tripId },
+    });
+
+    if (!destination) {
+      return null;
     }
-  ): Promise<Destination> {
-    return destination.update(data);
+
+    await destination.update(data);
+
+    return this.toEntity(destination);
   }
 
-  async delete(destination: Destination): Promise<void> {
-    await destination.destroy();
+  async delete(id: number, tripId: number): Promise<boolean> {
+    const deletedCount = await Destination.destroy({
+      where: { id, tripId },
+    });
+
+    return deletedCount > 0;
   }
 }
 
