@@ -1,4 +1,12 @@
-import { DataTypes, Model } from "sequelize";
+import {
+  DataTypes,
+  Model,
+  InferAttributes,
+  InferCreationAttributes,
+  CreationOptional,
+  ForeignKey,
+} from "sequelize";
+
 import sequelize from "../../config/database";
 import Trip from "../trips/trip.model";
 
@@ -8,15 +16,20 @@ export type ExpenseType =
   | "FOOD"
   | "ACTIVITY";
 
-class Expense extends Model {
-  declare id: number;
+class Expense extends Model<
+  InferAttributes<Expense>,
+  InferCreationAttributes<Expense>
+> {
+  declare id: CreationOptional<number>;
   declare title: string;
   declare amount: string;
   declare type: ExpenseType;
   declare date: string;
   declare description: string | null;
   declare details: Record<string, unknown>;
-  declare tripId: number;
+  declare tripId: ForeignKey<Trip["id"]>;
+  declare createdAt: CreationOptional<Date>;
+  declare updatedAt: CreationOptional<Date>;
 }
 
 Expense.init(
@@ -64,6 +77,14 @@ Expense.init(
         key: "id",
       },
       onDelete: "CASCADE",
+    },
+    createdAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+    },
+    updatedAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
     },
   },
   {

@@ -1,10 +1,18 @@
 import expenseRepository from "./expense.repository";
+
+import {
+  ExpenseRepository,
+  CreateExpenseData,
+  UpdateExpenseData,
+} from "./expense.repository.interface";
+
 import tripService from "../trips/trip.container";
 import ExpenseFactory from "../../patterns/factories/expense.factory";
 import AppError from "../../utils/app-error";
+
 import type { ExpenseType } from "./expense.model";
 
-interface CreateExpenseData {
+interface CreateExpenseInput {
   title: string;
   amount: number;
   type: ExpenseType;
@@ -13,7 +21,11 @@ interface CreateExpenseData {
   details: Record<string, unknown>;
 }
 
-class ExpenseService {
+export class ExpenseService {
+  constructor(
+    private readonly repository: ExpenseRepository
+  ) {}
+
   private validateExpenseDate(
     date: string,
     startDate: string,
@@ -30,7 +42,7 @@ class ExpenseService {
   async createExpense(
     tripId: number,
     userId: number,
-    data: CreateExpenseData
+    data: CreateExpenseInput
   ) {
     const trip = await tripService.getTrip(tripId, userId);
 
@@ -47,13 +59,13 @@ class ExpenseService {
       tripId,
     });
 
-    return expenseRepository.create(createdData);
+    return this.repository.create(createdData);
   }
 
   async getExpenses(tripId: number, userId: number) {
     await tripService.getTrip(tripId, userId);
 
-    return expenseRepository.findAllByTrip(tripId);
+    return this.repository.findAllByTrip(tripId);
   }
 
   async getExpense(
@@ -63,7 +75,7 @@ class ExpenseService {
   ) {
     await tripService.getTrip(tripId, userId);
 
-    const expense = await expenseRepository.findById(
+    const expense = await this.repository.findById(
       expenseId,
       tripId
     );
@@ -79,14 +91,9 @@ class ExpenseService {
     tripId: number,
     expenseId: number,
     userId: number,
-    data: {
-      title?: string;
-      amount?: number;
-      date?: string;
-      description?: string;
-    }
+    data: UpdateExpenseData
   ) {
-    const [trip, expense] = await Promise.all([
+    const [trip] = await Promise.all([
       tripService.getTrip(tripId, userId),
       this.getExpense(tripId, expenseId, userId),
     ]);
@@ -99,7 +106,17 @@ class ExpenseService {
       );
     }
 
-    return expenseRepository.update(expense, data);
+    const updatedExpense = await this.repository.update(
+      expenseId,
+      tripId,
+      data
+    );
+
+    if (!updatedExpense) {
+      throw new AppError("Expense not found", 404);
+    }
+
+    return updatedExpense;
   }
 
   async deleteExpense(
@@ -107,14 +124,17 @@ class ExpenseService {
     expenseId: number,
     userId: number
   ) {
-    const expense = await this.getExpense(
-      tripId,
+    await this.getExpense(tripId, expenseId, userId);
+
+    const deleted = await this.repository.delete(
       expenseId,
-      userId
+      tripId
     );
 
-    await expenseRepository.delete(expense);
+    if (!deleted) {
+      throw new AppError("Expense not found", 404);
+    }
   }
 }
 
-export default new ExpenseService();
+export default new ExpenseService(expenseRepository);

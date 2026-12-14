@@ -1,14 +1,20 @@
 import userRepository from "./user.repository";
+
+import {
+  UserRepository,
+  CreateUserData,
+} from "./user.repository.interface";
+
 import AppError from "../../utils/app-error";
 import bcrypt from "bcryptjs";
 
-class UserService {
-  async createUser(data: {
-    name: string;
-    email: string;
-    password: string;
-  }) {
-    const existingUser = await userRepository.findByEmail(data.email);
+export class UserService {
+  constructor(
+    private readonly repository: UserRepository
+  ) {}
+
+  async createUser(data: CreateUserData) {
+    const existingUser = await this.repository.findByEmail(data.email);
 
     if (existingUser) {
       throw new AppError("Email already registered", 409);
@@ -16,14 +22,14 @@ class UserService {
 
     const hashedPassword = await bcrypt.hash(data.password, 10);
 
-    return userRepository.create({
-        ...data,
-        password: hashedPassword,
+    return this.repository.create({
+      ...data,
+      password: hashedPassword,
     });
   }
 
   async getUserById(id: number) {
-    const user = await userRepository.findById(id);
+    const user = await this.repository.findById(id);
 
     if (!user) {
       throw new AppError("User not found", 404);
@@ -33,4 +39,4 @@ class UserService {
   }
 }
 
-export default new UserService();
+export default new UserService(userRepository);

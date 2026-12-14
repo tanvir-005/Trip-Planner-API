@@ -1,7 +1,12 @@
 import AppError from "../../utils/app-error.js";
+
 import tripService from "../trips/trip.container.js";
 import itineraryRepository from "../itinerary/itinerary.repository.js";
 import expenseRepository from "../expenses/expense.repository.js";
+
+import type { TripService } from "../trips/trip.service.js";
+import type { ItineraryRepository } from "../itinerary/itinerary.repository.interface.js";
+import type { ExpenseRepository } from "../expenses/expense.repository.interface.js";
 
 import { FixedBudgetStrategy } from "../../patterns/strategies/fixed-budget.strategy.js";
 import { PerPersonBudgetStrategy } from "../../patterns/strategies/per-person-budget.strategy.js";
@@ -9,14 +14,20 @@ import { DailyBudgetStrategy } from "../../patterns/strategies/daily-budget.stra
 
 type BudgetStrategyType = "fixed" | "per-person" | "daily";
 
-class BudgetService {
+export class BudgetService {
+  constructor(
+    private readonly trips: Pick<TripService, "getTrip">,
+    private readonly itineraries: ItineraryRepository,
+    private readonly expenses: ExpenseRepository
+  ) {}
+
   async getBudgetSummary(
     tripId: number,
     userId: number,
     strategyType: BudgetStrategyType = "fixed",
     people = 1
   ) {
-    const trip = await tripService.getTrip(tripId, userId);
+    const trip = await this.trips.getTrip(tripId, userId);
 
     if (!Number.isInteger(people) || people < 1) {
       throw new AppError("People must be a positive integer", 400);
@@ -40,7 +51,6 @@ class BudgetService {
       throw new AppError("Invalid budget strategy", 400);
     }
 
-    
     const totalBudget = Number(trip.budget);
 
     const budgetAllocation = Number(
@@ -51,8 +61,8 @@ class BudgetService {
       }).toFixed(2)
     );
 
-    const itineraries = await itineraryRepository.findAllByTrip(tripId);
-    const expenses = await expenseRepository.findAllByTrip(tripId);
+    const itineraries = await this.itineraries.findAllByTrip(tripId);
+    const expenses = await this.expenses.findAllByTrip(tripId);
 
     const totalEstimatedExpense = itineraries.reduce(
       (sum, item) => sum + Number(item.estimatedCost),
@@ -83,4 +93,8 @@ class BudgetService {
   }
 }
 
-export default new BudgetService();
+export default new BudgetService(
+  tripService,
+  itineraryRepository,
+  expenseRepository
+);

@@ -1,22 +1,43 @@
 import User from "./user.model";
 
-class UserRepository {
-  async findById(id: number): Promise<User | null> {
-    return User.findByPk(id);
+import {
+  UserEntity,
+  UserRepository as UserRepositoryInterface,
+  CreateUserData,
+} from "./user.repository.interface";
+
+class UserRepository implements UserRepositoryInterface {
+  private toEntity(user: User): UserEntity {
+    const { id, name, email, createdAt, updatedAt } =
+      user.get({ plain: true });
+
+    return {
+      id,
+      name,
+      email,
+      createdAt,
+      updatedAt,
+    };
   }
 
-  async findByEmail(email: string): Promise<User | null> {
-    return User.findOne({
+  async findById(id: number): Promise<UserEntity | null> {
+    const user = await User.findByPk(id);
+
+    return user ? this.toEntity(user) : null;
+  }
+
+  async findByEmail(email: string): Promise<UserEntity | null> {
+    const user = await User.findOne({
       where: { email },
     });
+
+    return user ? this.toEntity(user) : null;
   }
 
-  async create(data: {
-    name: string;
-    email: string;
-    password: string;
-  }): Promise<User> {
-    return User.create(data);
+  async create(data: CreateUserData): Promise<UserEntity> {
+    const user = await User.create(data);
+
+    return this.toEntity(user);
   }
 }
 
