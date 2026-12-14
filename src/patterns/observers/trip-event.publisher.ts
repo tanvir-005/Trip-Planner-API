@@ -3,7 +3,7 @@ import type {
   TripCreatedObserver,
 } from "./trip-created.observer.js";
 
-export class TripEventPublisher implements TripEventPublisher {
+export class TripEventPublisher {
   private observers: TripCreatedObserver[] = [];
 
   subscribe(observer: TripCreatedObserver): void {

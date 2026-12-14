@@ -8,12 +8,12 @@ class UserController {
     next: NextFunction
   ): Promise<void> {
     try {
-        const user = await userService.createUser(req.body);
-        const { password, ...userData } = user.toJSON();
-        res.status(201).json({
-            message: "User created successfully",
-            data: userData,
-        });
+      const user = await userService.createUser(req.body);
+
+      res.status(201).json({
+        message: "User created successfully",
+        data: user,
+      });
     } catch (error) {
       next(error);
     }
@@ -27,10 +27,28 @@ class UserController {
     try {
       const user = await userService.getUserById(req.userId!);
 
-      const { password, ...userData } = user.toJSON();
+      res.status(200).json({
+        data: user,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async updateCurrentUser(
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> {
+    try {
+      const user = await userService.updateUser(
+        req.userId!,
+        req.body
+      );
 
       res.status(200).json({
-        data: userData,
+        message: "Profile updated successfully",
+        data: user,
       });
     } catch (error) {
       next(error);

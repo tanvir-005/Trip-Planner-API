@@ -3,6 +3,7 @@ import userRepository from "./user.repository";
 import {
   UserRepository,
   CreateUserData,
+  UpdateUserData,
 } from "./user.repository.interface";
 
 import AppError from "../../utils/app-error";
@@ -36,6 +37,24 @@ export class UserService {
     }
 
     return user;
+  }
+
+  async updateUser(id: number, data: UpdateUserData) {
+    if (data.email) {
+      const existingUser = await this.repository.findByEmail(data.email);
+
+      if (existingUser && existingUser.id !== id) {
+        throw new AppError("Email already registered", 409);
+      }
+    }
+
+    const updatedUser = await this.repository.update(id, data);
+
+    if (!updatedUser) {
+      throw new AppError("User not found", 404);
+    }
+
+    return updatedUser;
   }
 }
 

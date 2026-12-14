@@ -1,11 +1,16 @@
 import bcrypt from "bcryptjs";
 import userRepository from "../users/user.repository";
+import type { UserRepository } from "../users/user.repository.interface";
 import AppError from "../../utils/app-error";
 import { generateToken } from "../../utils/jwt";
 
-class AuthService {
+export class AuthService {
+  constructor(
+    private readonly repository: UserRepository
+  ) {}
+
   async login(email: string, password: string) {
-    const user = await userRepository.findByEmail(email);
+    const user = await this.repository.findByEmailWithPassword(email);
 
     if (!user) {
       throw new AppError("Invalid email or password", 401);
@@ -22,7 +27,7 @@ class AuthService {
 
     const token = generateToken(user.id);
 
-    const { password: _, ...userData } = user.toJSON();
+    const { password: _, ...userData } = user;
 
     return {
       user: userData,
@@ -31,4 +36,4 @@ class AuthService {
   }
 }
 
-export default new AuthService();
+export default new AuthService(userRepository);

@@ -1,15 +1,19 @@
 import destinationRepository from "./destination.repository";
-import {
+import type {
   DestinationRepository,
   CreateDestinationData,
   UpdateDestinationData,
 } from "./destination.repository.interface";
+
 import tripService from "../trips/trip.container";
+import type { TripService } from "../trips/trip.service";
+
 import AppError from "../../utils/app-error";
 
 export class DestinationService {
   constructor(
-    private readonly repository: DestinationRepository
+    private readonly repository: DestinationRepository,
+    private readonly trips: Pick<TripService, "getTrip">
   ) {}
 
   async createDestination(
@@ -17,7 +21,7 @@ export class DestinationService {
     userId: number,
     data: Omit<CreateDestinationData, "tripId">
   ) {
-    await tripService.getTrip(tripId, userId);
+    await this.trips.getTrip(tripId, userId);
 
     return this.repository.create({
       ...data,
@@ -26,7 +30,7 @@ export class DestinationService {
   }
 
   async getDestinations(tripId: number, userId: number) {
-    await tripService.getTrip(tripId, userId);
+    await this.trips.getTrip(tripId, userId);
 
     return this.repository.findAllByTrip(tripId);
   }
@@ -36,7 +40,7 @@ export class DestinationService {
     destinationId: number,
     userId: number
   ) {
-    await tripService.getTrip(tripId, userId);
+    await this.trips.getTrip(tripId, userId);
 
     const destination = await this.repository.findById(
       destinationId,
@@ -89,4 +93,7 @@ export class DestinationService {
   }
 }
 
-export default new DestinationService(destinationRepository);
+export default new DestinationService(
+  destinationRepository,
+  tripService
+);

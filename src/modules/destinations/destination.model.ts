@@ -1,4 +1,3 @@
-
 import {
   DataTypes,
   Model,
@@ -23,5 +22,59 @@ class Destination extends Model<
   declare createdAt: CreationOptional<Date>;
   declare updatedAt: CreationOptional<Date>;
 }
+
+Destination.init(
+  {
+    id: {
+      type: DataTypes.INTEGER,
+      autoIncrement: true,
+      primaryKey: true,
+    },
+    name: {
+      type: DataTypes.STRING(150),
+      allowNull: false,
+    },
+    location: {
+      type: DataTypes.STRING(255),
+      allowNull: false,
+    },
+    description: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+    },
+    tripId: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      references: {
+        model: Trip,
+        key: "id",
+      },
+      onDelete: "CASCADE",
+    },
+    createdAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+    },
+    updatedAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+    },
+  },
+  {
+    sequelize,
+    tableName: "destinations",
+    timestamps: true,
+  }
+);
+
+Destination.belongsTo(Trip, {
+  foreignKey: "tripId",
+  as: "trip",
+});
+
+Trip.hasMany(Destination, {
+  foreignKey: "tripId",
+  as: "destinations",
+});
 
 export default Destination;
