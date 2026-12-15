@@ -1,5 +1,4 @@
 import type { Request, Response, NextFunction } from "express";
-import AppError from "../../utils/app-error.js";
 import weatherService from "./weather.service.js";
 
 class WeatherController {
@@ -10,14 +9,7 @@ class WeatherController {
   ) => {
     try {
       const tripId = Number(req.params.tripId);
-      const location =
-        typeof req.query.location === "string"
-          ? req.query.location
-          : "";
-
-      if (!Number.isInteger(tripId) || tripId < 1) {
-        throw new AppError("Invalid trip ID", 400);
-      }
+      const location = String(req.query.location ?? "");
 
       const weather = await weatherService.getWeather(
         tripId,

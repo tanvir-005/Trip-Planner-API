@@ -6,10 +6,15 @@ import {
   createExpenseSchema,
   updateExpenseSchema,
 } from "./expense.validation";
+import {
+  tripIdParamSchema,
+  expenseIdParamSchema,
+} from "../../utils/validation";
 
 const router = Router({ mergeParams: true });
 
 router.use(authenticate);
+router.use(validate(tripIdParamSchema, "params"));
 
 router.post(
   "/",
@@ -19,14 +24,23 @@ router.post(
 
 router.get("/", expenseController.getAll);
 
-router.get("/:expenseId", expenseController.getOne);
+router.get(
+  "/:expenseId",
+  validate(expenseIdParamSchema, "params"),
+  expenseController.getOne
+);
 
 router.patch(
   "/:expenseId",
+  validate(expenseIdParamSchema, "params"),
   validate(updateExpenseSchema),
   expenseController.update
 );
 
-router.delete("/:expenseId", expenseController.delete);
+router.delete(
+  "/:expenseId",
+  validate(expenseIdParamSchema, "params"),
+  expenseController.delete
+);
 
 export default router;
