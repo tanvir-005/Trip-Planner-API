@@ -1,4 +1,3 @@
-
 import { Request, Response, NextFunction } from "express";
 import { ZodType } from "zod";
 import AppError from "../utils/app-error";
@@ -19,10 +18,8 @@ const validate = (
 
     if (target === "body") {
       req.body = result.data;
-    } else if (target === "params") {
-      req.params = result.data;
     } else {
-      Object.defineProperty(req, "query", {
+      Object.defineProperty(req, target, {
         value: result.data,
         writable: true,
         configurable: true,

@@ -7,4 +7,9 @@ export const createTripSchema = z.object({
   budget: z.number().positive(),
 });
 
-export const updateTripSchema = createTripSchema.partial();
+export const updateTripSchema = createTripSchema
+  .partial()
+  .refine(
+    (data) => Object.keys(data).length > 0,
+    { message: "At least one field must be provided" }
+  );
